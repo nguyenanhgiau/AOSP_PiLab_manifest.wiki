@@ -1,3 +1,0 @@
----
-title: Obtain Source Code
----
