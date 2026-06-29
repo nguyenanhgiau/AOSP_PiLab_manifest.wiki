@@ -8,7 +8,7 @@ The entry point of U-boot: glodroid/configuration/platform/uboot/uboot.mk
 path: glodroid/bootloader/u-boot
 remote: [gitlab.com/glodroid_platform/glodroid/bootloader/u-boot](https://gitlab.com/glodroid_platform/glodroid/bootloader/u-boot.git)
 
-RPI also uses config.txt for the early bootloader, which was found at:
+RPI also uses [config.txt](https://www.raspberrypi.com/documentation/computers/config_txt.html) for the early bootloader, which was found at:
 device/brcm/rpi4/boot/config.txt
 
 TODO: explain config.txt
