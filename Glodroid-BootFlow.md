@@ -3,6 +3,8 @@ title: Glodroid BootFlow
 ---
 To discover the boot flow, we will make an image that will print all helpful information to show all stages of the boot process.
 
+# Preparation
+
 Enable bootloader log
 ```bash
 enable_uart=1
