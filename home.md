@@ -14,3 +14,4 @@ Welcome to Embedded Android World
 - [5inch DSI LCD](https://www.waveshare.com/wiki/5inch_DSI_LCD?srsltid=AfmBOoqMhTEBxRl4nI6yr_UfuTclPUmo5EMWL-zr14eUTgIi9lgu_wiW)
 - [UPS HAT](https://www.waveshare.com/wiki/UPS_HAT)
 - [CP2102 USB UART Board (type A)](https://www.waveshare.com/cp2102-usb-uart-board-type-a.htm?srsltid=AfmBOoqTxTmp6HdSTHkbiR9ipYuvyuRklwBPq1sMB8Cn67zB6szrTdk_)
+- [Raspberry Pi Camera Module 2](https://www.raspberrypi.com/products/camera-module-v2/)
