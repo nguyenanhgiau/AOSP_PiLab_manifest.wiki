@@ -67,6 +67,13 @@ If no fastboot loop is requested, U-Boot prepares to load the single, unified An
 - [ ] U-Boot executes the [bootcommand](https://gitlab.com/glodroid_platform/glodroid/glodroid-configuration/-/blob/glodroid-a17/platform/common/broadcom/uboot.config?ref_type=heads#L1).
 - [ ] It cleans up caches, disables its own interrupts, sets the CPU registers ($X0$ pointing to the memory location of the FDT), and jumps execution straight to the entrance vector of the 64-bit Linux Kernel. U-Boot is purged from RAM, and control is lost.
 
+## Kernel
+
+## Init
+
+## Zygote
+
+## System Server
 
 # [Optimize boot times](https://source.android.com/docs/core/perf/boot-times)
 
