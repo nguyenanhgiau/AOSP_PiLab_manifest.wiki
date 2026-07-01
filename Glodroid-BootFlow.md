@@ -1,5 +1,5 @@
 ---
-title: Glodroid BootFlow
+title: Glodroid BootFlow on RPI4
 ---
 To discover the boot flow, we will make an image that will print all helpful information to show all stages of the boot process.
 
