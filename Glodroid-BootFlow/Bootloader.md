@@ -1,5 +1,5 @@
 ---
-title: Bootloader
+title: 1. Bootloader
 ---
 # Bootloader flow
 1. Low-Level ARM Initialization
