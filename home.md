@@ -15,3 +15,5 @@ Welcome to Embedded Android World
 - [UPS HAT](https://www.waveshare.com/wiki/UPS_HAT)
 - [CP2102 USB UART Board (type A)](https://www.waveshare.com/cp2102-usb-uart-board-type-a.htm?srsltid=AfmBOoqTxTmp6HdSTHkbiR9ipYuvyuRklwBPq1sMB8Cn67zB6szrTdk_)
 - [Raspberry Pi Camera Module 2](https://www.raspberrypi.com/products/camera-module-v2/)
+
+[Hardware Diagram](https://app.cirkitdesigner.com/project/3cd13d12-3ef2-4b81-9f4d-ffb589a51b54)
