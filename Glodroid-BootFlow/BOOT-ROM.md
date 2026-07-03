@@ -1,5 +1,5 @@
 ---
-title: BOOT ROM
+title: 0. BOOT ROM
 ---
 # BOOT ROM flow:
 1. BootROM Execution: When power is applied, the on-chip BootROM executes. It scans the SPI EEPROM (or falls back to SD/USB if EEPROM isn't programmed for network/USB booting) to find the primary bootloader image.
