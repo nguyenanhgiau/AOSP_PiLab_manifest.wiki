@@ -10,7 +10,6 @@ This project added 4 buttons to rpi4, which include:
 
 # LEDs
 - Notification & battery status
-- Backlight
 
 # Vibrator
 
