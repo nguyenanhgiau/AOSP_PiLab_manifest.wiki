@@ -26,4 +26,4 @@ cat /sys/class/input/input*/name
 
 # LEDs:
 - Notification: gpio_12
-- Battery
+- Battery: gpio_13
