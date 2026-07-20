@@ -1,6 +1,14 @@
 ---
 title: Battery
 ---
+# Hardware
+In this section, we will use the [UPS HAT from Waveshare](https://www.waveshare.com/wiki/UPS_HAT).
+This module has some limitations:
+1. It doesn't have any GPIO to notify the charge/discharge.
+2. It uses 2 18650 batteries to power the rpi4.
+3. It is only charged through an adapter.
+
+
 # Glodroid
 GloDroid use the example health service by default:
 ```bash
@@ -18,9 +26,6 @@ PRODUCT_PACKAGES += \
     com.android.hardware.health.rpi # replace this service with your
 ```
 In this example, I take the health service from raspberry-vanilla, which is hard-code almost all properties.
-
-# Hardware
-In this section, I use [UPS HAT from Waveshare](https://www.waveshare.com/wiki/UPS_HAT).
 
 # Kernel
 Enable kernel config in kernel fragment:
