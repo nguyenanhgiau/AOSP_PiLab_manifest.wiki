@@ -9,8 +9,8 @@ This module has some limitations:
 3. It is only charged through an adapter.
 
 
-# Glodroid
-GloDroid use the example health service by default:
+# Software
+GloDroid uses the example health service by default:
 ```bash
 ifeq ($(GD_NO_DEFAULT_HEALTH),)
 PRODUCT_PACKAGES += \
@@ -19,20 +19,27 @@ PRODUCT_PACKAGES += \
 
 endif
 ```
-To use your own health service, you need to declare:
-```mk
-GD_NO_DEFAULT_HEALTH := true
-PRODUCT_PACKAGES += \
-    com.android.hardware.health.rpi # replace this service with your
-```
-In this example, I take the health service from raspberry-vanilla, which is hard-code almost all properties.
 
-# Kernel
+## [Kernel Interfaces](https://source.android.com/docs/core/perf/health/implementation-2-1#kernel)
+There is a driver for INA219 in the Android Kernel, but it just exposed its properties through /sys/class/hwmon/ instead of /sys/class/power_supply/.
+So, we have some options:
+1. Use the android.hardware.health-service.example and develop a new driver for INA219 to expose via /sys/class/power_supply
+2. Use the original INA219 driver and develop a new health service.
+
+In this instruction, we will go with the first one.
+
+This driver is a combination of the test_power driver and the ina2xx driver; we will refer to the test_power driver to copy its skeleton and the ina2xx driver to read/write the registers.
+
+We also add a device tree overlay to dynamically configure the parameters of this driver.
+
+### Kernel source code
 Enable kernel config in kernel fragment:
 ```mk
 CONFIG_HWMON=y
 CONFIG_SENSORS_INA2XX=y
 ```
+
+### Device tree overlay
 Add a device tree overlay to arch/arm64/boot/dts/overlays/ina219-ups-overlay.dts
 ```mk
 /dts-v1/;
@@ -65,3 +72,5 @@ Add this overlay to config.txt
 ```mk
 dtoverlay=ina219-ups
 ```
+### Build and test
+
