@@ -7,6 +7,7 @@ This module has some limitations:
 1. It doesn't have any GPIO to notify the charge/discharge.
 2. It uses 2 18650 batteries to power the rpi4.
 3. It is only charged through an adapter.
+4. The communication will be handled via I2C1 (voltage, current, and power).
 
 
 # Software
@@ -21,7 +22,7 @@ endif
 ```
 
 ## [Kernel Interfaces](https://source.android.com/docs/core/perf/health/implementation-2-1#kernel)
-There is a driver for INA219 in the Android Kernel, but it just exposed its properties through /sys/class/hwmon/ instead of /sys/class/power_supply/.
+There is a driver for INA219 in the Android Kernel, but it just exposes its properties through /sys/class/hwmon/ instead of /sys/class/power_supply/.
 So, we have some options:
 1. Use the android.hardware.health-service.example and develop a new driver for INA219 to expose via /sys/class/power_supply
 2. Use the original INA219 driver and develop a new health service.
