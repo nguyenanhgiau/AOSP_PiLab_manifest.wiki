@@ -3,12 +3,13 @@ title: Battery
 ---
 # Hardware
 In this section, we will use the [UPS HAT from Waveshare](https://www.waveshare.com/wiki/UPS_HAT).
+![image](uploads/18983261478cc9d877bafaedd901e0fc/image.png){width=800 height=600}
+
 This module has some limitations:
 1. It doesn't have any GPIO to notify the charge/discharge.
 2. It uses 2 18650 batteries to power the rpi4.
 3. It is only charged through an adapter.
-4. The communication will be handled via I2C1 (voltage, current, and power).
-
+4. The communication will be handled via I2C1 to get the voltage, current, and power.
 
 # Software
 ## The health HAL
