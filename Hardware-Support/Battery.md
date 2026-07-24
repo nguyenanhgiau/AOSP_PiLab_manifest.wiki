@@ -270,14 +270,5 @@ We also want the device to wake up the screen when the adapter is plugged/unplug
     <!-- If this is true, the screen will come on when you unplug usb/power/whatever. -->
     <bool name="config_unplugTurnsOnScreen">true</bool>
 ```
-### USB Gadget Mode
-
-Because this board is powered through the GPIO header rather than the USB-C port (see hardware limitation #5 above), ADB over the USB-C port can be unreliable depending on the order in which power and the USB cable are connected. This is a Raspberry Pi 4 hardware limitation, unrelated to the UPS HAT itself: the USB-C port's dwc2 controller has no ID pin routed to it, so it cannot dynamically detect host vs. device role at runtime the way a real Android phone (with a Type-C port controller chip) does — the role is effectively decided once, at driver init time, based on whatever signal is present at that moment.
-
-Fix: force the controller into device/peripheral mode unconditionally, so it no longer depends on any detection at all. In config.txt:
-```txt
-dtoverlay=dwc2,dr_mode=peripheral
-```
-With this, ADB works over USB-C regardless of whether power was applied before or after the cable was plugged in, since there is no longer a role-detection step for that ordering to affect. The tradeoff is that the USB-C port can no longer act as a host (e.g. plugging in a USB mouse/ keyboard/drive directly into it will not work) — acceptable for a board that is powered separately and only uses USB-C for data/ADB.
 
 ### Build and test
