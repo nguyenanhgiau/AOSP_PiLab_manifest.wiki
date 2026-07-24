@@ -180,7 +180,7 @@ Add a device tree overlay to arch/arm64/boot/dts/overlays/ups-hat-overlay.dts. T
                 io-channel-names = "voltage", "current";
 
                 /* --- Optional tunables, all have sane defaults in the
-                 * driver if omitted (see ups_hat_power_supply.c) --- */
+                 * driver if omitted (see ups_hat.c) --- */
 
                 /* Normal polling interval once state is stable (ms). */
                 waveshare,poll-normal-ms = <3000>;
