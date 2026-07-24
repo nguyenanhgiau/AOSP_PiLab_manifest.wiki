@@ -60,29 +60,9 @@ CONFIG_UPS_HAT_INA219=y
 ```
 
 ### Device tree overlay
-Add a device tree overlay to arch/arm64/boot/dts/overlays/ina219-ups-overlay.dts
+Add a device tree overlay to arch/arm64/boot/dts/overlays/ups-hat-overlay.dts
 ```mk
-[/dts-v1/;
-/plugin/;
-
-/ {
-    compatible = "brcm,bcm2711";
-
-    fragment@0 {
-        target = <&i2c1>;
-        __overlay__ {
-            #address-cells = <1>;
-            #size-cells = <0>;
-            status = "okay";
-
-            ups_sensor: ina219@42 {
-                compatible = "ti,ina219";
-                reg = <0x42>;
-                shunt-resistor = <10000>; /* Value in micro-ohms (e.g., 10000 uOhm = 0.01 Ohm R100) */
-            };
-        };
-    };
-};](/dts-v1/;
+/dts-v1/;
 /plugin/;
 
 #include <dt-bindings/interrupt-controller/irq.h>
@@ -153,11 +133,81 @@ Add a device tree overlay to arch/arm64/boot/dts/overlays/ina219-ups-overlay.dts
                 io-channels = <&ina219 1>, <&ina219 3>;
                 io-channel-names = "voltage", "current";
 
+                /* --- Optional tunables, all have sane defaults in the
+                 * driver if omitted (see ups_hat_power_supply.c) --- */
+
+                /* Normal polling interval once state is stable (ms). */
+                waveshare,poll-normal-ms = <3000>;
+
+                /* Fast polling interval while confirming a status
+                 * transition (ms) -- reduces the debounce settling time. */
+                waveshare,poll-fast-ms = <200>;
+
+                /* Number of consecutive fast-poll samples that must agree
+                 * on the new status before it's accepted (debounce). */
+                waveshare,debounce-count = <5>;
+
+                /* Number of raw IIO samples averaged per polling cycle. */
+                waveshare,sample-count = <5>;
+
+                /* Max percentage-points the reported capacity is allowed
+                 * to move per normal-poll tick, to avoid sudden jumps in
+                 * the reported battery percentage. Note this interacts
+                 * with poll-normal-ms: convergence speed to the true
+                 * value is roughly (capacity-step-percent / poll-normal-ms).
+                 * If you raise poll-normal-ms a lot, consider raising this
+                 * too, or capacity will take much longer to catch up. */
+                waveshare,capacity-step-percent = <1>;
+
+                /* Capacity percentage above which the battery is reported
+                 * as FULL instead of CHARGING while current is positive. */
+                waveshare,full-level-percent = <95>;
+
+                /* Duration (ms) the wakeup source is held after a
+                 * plug/unplug transition, to give userspace time to wake
+                 * the screen and react before the system can re-suspend. */
+                waveshare,wakeup-ms = <3000>;
+
+                /* Bounds (mOhm) the auto-calibrated internal-resistance
+                 * estimate is clamped to, and the initial guess used
+                 * before the first calibration completes. init must lie
+                 * within [min, max] -- if not, the driver reverts to
+                 * built-in defaults with a dmesg warning. */
+                waveshare,r-in-min-mohm = <20>;
+                waveshare,r-in-max-mohm = <250>;
+                waveshare,r-in-init-mohm = <50>;
+
+                /* Number of charge/discharge transitions averaged into
+                 * the running R_in estimate before older samples start
+                 * being displaced (see driver comment on running average). */
+                waveshare,calib-max-samples = <8>;
+
+                /* Current thresholds (mA) used to classify charging vs
+                 * discharging vs "intermediate" state. Charging threshold
+                 * must be positive, discharging threshold must be
+                 * negative -- values are clamped and a default reused
+                 * otherwise. */
+                waveshare,current-threshold-charging-ma = <30>;
+                waveshare,current-threshold-discharging-ma = <(-10)>;
+
+                /* Voltage range (mV) mapped to 0-100% capacity. Must
+                 * match your actual pack chemistry/cell-count -- these
+                 * defaults are for a 2S Li-ion pack. voltage-max-mv must
+                 * be greater than voltage-min-mv or both revert to
+                 * defaults with a dmesg warning. */
+                waveshare,voltage-max-mv = <8200>;
+                waveshare,voltage-min-mv = <7400>;
+
+                /* Cosmetic strings exposed via POWER_SUPPLY_PROP_MANUFACTURER
+                 * / POWER_SUPPLY_PROP_MODEL_NAME. Purely informational. */
+                waveshare,manufacturer = "Waveshare_TI";
+                waveshare,model-name = "UPS_HAT_INA219";
+
                 status = "okay";
             };
         };
     };
-};)
+};
 ```
 Modify arch/arm64/boot/dts/overlays/Makefile to include this device tree overlay.
 ```mk
