@@ -10,6 +10,7 @@ This module has some limitations:
 2. It uses 2 18650 batteries to power the rpi4.
 3. It is only charged through an adapter.
 4. The communication will be handled via I2C1 to get the voltage, current, and power.
+5. Because the board is powered through the GPIO header rather than the USB-C port, the USB-C port has no VBUS/ID signal wired to the dwc2 controller (this is a known RPi4 hardware limitation, not specific to this HAT — see [USB Gadget Mode]). As a result, ADB over USB-C is unreliable unless dr_mode=peripheral is forced (see Android framework below); without it, whether ADB comes up depends on the order in which power and the USB cable are connected.
 
 # Software
 ## The health HAL
@@ -24,17 +25,17 @@ endif
 ```
 
 ## [Kernel Interfaces](https://source.android.com/docs/core/perf/health/implementation-2-1#kernel)
-There are 2 drivers for INA219 in the Android Kernel:
-- SENSORS_INA2XX: exposes its capabilities in /sys/class/hwmon
-- INA2XX_ADC: shows its properties in /sys/bus/iio/devices/
-However, it does not expose the properties in /sys/class/power_supply/.
-Therefore, we have some options:
-1. Use the android.hardware.health-service.example and develop a new driver for INA219 to expose via /sys/class/power_supply
-2. Use the original INA219 driver and develop a new health service.
+There are 2 upstream drivers that can talk to the INA219:
+- SENSORS_INA2XX: hwmon driver, exposes readings under /sys/class/hwmon
+- INA2XX_ADC: IIO driver, exposes readings under /sys/bus/iio/devices/
 
-In this instruction, we will go with the first one.
+Neither of them exposes anything under /sys/class/power_supply/, which is what the Android health HAL actually reads from. So we have two options:
+1. Use android.hardware.health-service.example and write a new driver that consumes one of the drivers above and exposes power_supply properties.
+2. Keep the original INA219 driver as-is and write a custom health service instead.
 
-This driver will leverage the INA2XX_ADC driver and is a combination of the test_power driver and the ina2xx driver; we will refer to the test_power driver to copy its skeleton and the ina2xx driver to read/write the registers.
+We go with option 1.
+
+Our driver (ups_hat) is a consumer, not a register-level driver: it does not talk to the INA219 over I2C at all. All register access, calibration, and math-overflow handling is the responsibility of the upstream INA2XX_ADC (IIO) driver; our driver only reads the two processed IIO channels it exposes (bus voltage, current) via the standard IIO consumer API (iio_channel_get() / iio_read_channel_processed()), and turns them into power_supply properties (capacity, status, AC online) that the health HAL understands.
 
 ```txt
 
@@ -50,18 +51,63 @@ This driver will leverage the INA2XX_ADC driver and is a combination of the test
 └─────────────────────────────┘
 ```
 
-We also add a device tree overlay to dynamically configure the parameters of this driver.
+Because our driver only depends on the generic IIO consumer API, it isn't tied to the INA219 specifically — any IIO provider exposing a compatible voltage/current channel pair would work without changing the driver, only the device tree wiring.
+
+We also add a device tree overlay that lets most of the driver's timing, calibration, and threshold parameters be tuned per-board instead of being hardcoded, with sane defaults if the properties are omitted.
 
 ### Kernel source code
+Driver location: drivers/power/supply/ups_hat.c
+
+Add to drivers/power/supply/Kconfig
+```kconfig
+config UPS_HAT_INA219
+    tristate "Raspberry Pi 4 UPS HAT (INA219) Battery Driver"
+    depends on IIO && POWER_SUPPLY && OF
+    help
+      Say Y here to enable support for the INA219-based UPS HAT on
+      Raspberry Pi 4. This driver consumes bus-voltage and current
+      readings via the IIO consumer API (io-channels in devicetree)
+      rather than talking to the INA219 directly over I2C, and exposes
+      "BAT0" and "AC" power_supply devices with battery capacity and
+      AC charging status, suitable for the Android power_supply
+      framework / Health Service.
+
+      This driver requires an INA219 IIO provider such as
+      CONFIG_INA2XX_ADC to be enabled separately and wired up via
+      devicetree io-channels; enabling this option alone does not
+      configure or probe the sensor itself.
+
+      Most timing, calibration, and threshold parameters (polling
+      intervals, debounce count, capacity smoothing rate, internal-
+      resistance bounds, charge/discharge current thresholds, voltage
+      range, full-level threshold) are configurable per-board via
+      devicetree properties, with sane built-in defaults if omitted.
+
+      To compile this driver as a module, choose M here: the module
+      will be called ups_hat.
+```
+Add to drivers/power/supply/Makefile
+```mk
+obj-$(CONFIG_UPS_HAT_INA219) += ups_hat.o
+```
 Enable kernel config in kernel fragment:
 ```mk
 CONFIG_INA2XX_ADC=y
 CONFIG_UPS_HAT_INA219=y
+
+# IMPORTANT: SENSORS_INA2XX (the hwmon driver for the same chip) MUST be
+# disabled. INA2XX_ADC has "depends on !SENSORS_INA2XX" in its Kconfig,
+# so if SENSORS_INA2XX=y, INA2XX_ADC silently disappears from
+# menuconfig with no error message, and /sys/bus/iio/devices/ will stay
+# empty even though everything else looks fine. If you ever see hwmonN
+# with name "ina2xx" claiming the chip instead of an iio:deviceN
+# appearing, this is why.
+CONFIG_SENSORS_INA2XX=n
 ```
 
 ### Device tree overlay
-Add a device tree overlay to arch/arm64/boot/dts/overlays/ups-hat-overlay.dts
-```mk
+Add a device tree overlay to arch/arm64/boot/dts/overlays/ups-hat-overlay.dts. The filename must be consistent across the source file, the overlays Makefile, and config.txt below — a mismatch here is a common source of "overlay not found" failures.
+```dts
 /dts-v1/;
 /plugin/;
 
@@ -214,17 +260,24 @@ Modify arch/arm64/boot/dts/overlays/Makefile to include this device tree overlay
 ups-hat-overlay.dtbo \
 ```
 Add this overlay to config.txt
-```mk
+```txt
 dtoverlay=ups-hat
 ```
 
 ### Android framework
-We also need to wake up the device when unplugging or plugging in an adapter, right?
-If so, this configuration should be enabled to do that in overlays/core/res/values/config.xml:
+We also want the device to wake up the screen when the adapter is plugged/unplugged. Enable this in overlays/core/res/values/config.xml:
 ```xml
     <!-- If this is true, the screen will come on when you unplug usb/power/whatever. -->
     <bool name="config_unplugTurnsOnScreen">true</bool>
 ```
+### USB Gadget Mode
+
+Because this board is powered through the GPIO header rather than the USB-C port (see hardware limitation #5 above), ADB over the USB-C port can be unreliable depending on the order in which power and the USB cable are connected. This is a Raspberry Pi 4 hardware limitation, unrelated to the UPS HAT itself: the USB-C port's dwc2 controller has no ID pin routed to it, so it cannot dynamically detect host vs. device role at runtime the way a real Android phone (with a Type-C port controller chip) does — the role is effectively decided once, at driver init time, based on whatever signal is present at that moment.
+
+Fix: force the controller into device/peripheral mode unconditionally, so it no longer depends on any detection at all. In config.txt:
+```txt
+dtoverlay=dwc2,dr_mode=peripheral
+```
+With this, ADB works over USB-C regardless of whether power was applied before or after the cable was plugged in, since there is no longer a role-detection step for that ordering to affect. The tradeoff is that the USB-C port can no longer act as a host (e.g. plugging in a USB mouse/ keyboard/drive directly into it will not work) — acceptable for a board that is powered separately and only uses USB-C for data/ADB.
 
 ### Build and test
-
