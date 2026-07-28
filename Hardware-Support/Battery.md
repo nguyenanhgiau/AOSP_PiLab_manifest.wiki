@@ -10,7 +10,6 @@ This module has some limitations:
 2. It uses 2 18650 batteries to power the rpi4.
 3. It is only charged through an adapter.
 4. The communication will be handled via I2C1 to get the voltage, current, and power.
-5. Because the board is powered through the GPIO header rather than the USB-C port, the USB-C port has no VBUS/ID signal wired to the dwc2 controller (this is a known RPi4 hardware limitation, not specific to this HAT — see [USB Gadget Mode]). As a result, ADB over USB-C is unreliable unless dr_mode=peripheral is forced (see Android framework below); without it, whether ADB comes up depends on the order in which power and the USB cable are connected.
 
 # Software
 ## The health HAL
@@ -25,7 +24,7 @@ endif
 ```
 
 ## [Kernel Interfaces](https://source.android.com/docs/core/perf/health/implementation-2-1#kernel)
-There are 2 upstream drivers that can talk to the INA219:
+2 upstream drivers can talk to the INA219:
 - SENSORS_INA2XX: hwmon driver, exposes readings under /sys/class/hwmon
 - INA2XX_ADC: IIO driver, exposes readings under /sys/bus/iio/devices/
 
@@ -106,7 +105,7 @@ CONFIG_SENSORS_INA2XX=n
 ```
 
 ### Device tree overlay
-Add a device tree overlay to arch/arm64/boot/dts/overlays/ups-hat-overlay.dts. The filename must be consistent across the source file, the overlays Makefile, and config.txt below — a mismatch here is a common source of "overlay not found" failures.
+Add a device tree overlay to arch/arm/boot/dts/overlays/ups-hat-overlay.dts. The filename must be consistent across the source file, the overlays Makefile, and config.txt below — a mismatch here is a common source of "overlay not found" failures.
 ```dts
 /dts-v1/;
 /plugin/;
@@ -255,7 +254,7 @@ Add a device tree overlay to arch/arm64/boot/dts/overlays/ups-hat-overlay.dts. T
     };
 };
 ```
-Modify arch/arm64/boot/dts/overlays/Makefile to include this device tree overlay.
+Modify arch/arm/boot/dts/overlays/Makefile to include this device tree overlay.
 ```mk
 ups-hat-overlay.dtbo \
 ```
@@ -272,3 +271,4 @@ We also want the device to wake up the screen when the adapter is plugged/unplug
 ```
 
 ### Build and test
+
