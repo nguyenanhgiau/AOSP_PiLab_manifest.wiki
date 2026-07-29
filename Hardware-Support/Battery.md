@@ -24,6 +24,27 @@ endif
 ```
 
 ## [Kernel Interfaces](https://source.android.com/docs/core/perf/health/implementation-2-1#kernel)
+The healthd daemon and the default implementation android.hardware.health@2.0-impl-2.1 access the following kernel interfaces to retrieve battery information:
+- /sys/class/power_supply/*/capacity_level (added in Health 2.1)
+- /sys/class/power_supply/*/capacity
+- /sys/class/power_supply/*/charge_counter
+- /sys/class/power_supply/*/charge_full
+- /sys/class/power_supply/*/charge_full_design (added in Health 2.1)
+- /sys/class/power_supply/*/current_avg
+- /sys/class/power_supply/*/current_max
+- /sys/class/power_supply/*/current_now
+- /sys/class/power_supply/*/cycle_count
+- /sys/class/power_supply/*/health
+- /sys/class/power_supply/*/online
+- /sys/class/power_supply/*/present
+- /sys/class/power_supply/*/status
+- /sys/class/power_supply/*/technology
+- /sys/class/power_supply/*/temp
+- /sys/class/power_supply/*/time_to_full_now (added in Health 2.1)
+- /sys/class/power_supply/*/type
+- /sys/class/power_supply/*/voltage_max
+- /sys/class/power_supply/*/voltage_now
+
 2 upstream drivers can talk to the INA219:
 - SENSORS_INA2XX: hwmon driver, exposes readings under /sys/class/hwmon
 - INA2XX_ADC: IIO driver, exposes readings under /sys/bus/iio/devices/
