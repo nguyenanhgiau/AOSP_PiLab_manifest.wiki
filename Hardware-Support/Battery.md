@@ -71,9 +71,7 @@ Our driver (ups_hat) is a consumer, not a register-level driver: it does not tal
 └─────────────────────────────┘
 ```
 
-Because our driver only depends on the generic IIO consumer API, it isn't tied to the INA219 specifically — any IIO provider exposing a compatible voltage/current channel pair would work without changing the driver, only the device tree wiring.
-
-We also add a device tree overlay that lets most of the driver's timing, calibration, and threshold parameters be tuned per-board instead of being hardcoded, with sane defaults if the properties are omitted.
+Because our driver only depends on the generic IIO consumer API, it isn't tied to the INA219 specifically — any IIO provider exposing a compatible voltage/current channel pair would work without changing the driver, only the device tree wiring. In other words, it can be extended to other ICs and maintained easily.
 
 ### Kernel source code
 Driver location: drivers/power/supply/ups_hat.c
@@ -126,7 +124,9 @@ CONFIG_SENSORS_INA2XX=n
 ```
 
 ### Device tree overlay
-Add a device tree overlay to arch/arm/boot/dts/overlays/ups-hat-overlay.dts. The filename must be consistent across the source file, the overlays Makefile, and config.txt below — a mismatch here is a common source of "overlay not found" failures.
+We also add a device tree overlay that lets most of the driver's timing, calibration, and threshold parameters be tuned per-board instead of being hardcoded, with sane defaults if the properties are omitted.
+
+Location: arch/arm/boot/dts/overlays/ups-hat-overlay.dts. The filename must be consistent across the source file, the overlays Makefile, and config.txt below — a mismatch here is a common source of "overlay not found" failures.
 ```dts
 /dts-v1/;
 /plugin/;
@@ -240,8 +240,8 @@ Add a device tree overlay to arch/arm/boot/dts/overlays/ups-hat-overlay.dts. The
                  * within [min, max] -- if not, the driver reverts to
                  * built-in defaults with a dmesg warning. */
                 waveshare,r-in-min-mohm = <20>;
-                waveshare,r-in-max-mohm = <250>;
-                waveshare,r-in-init-mohm = <50>;
+                waveshare,r-in-max-mohm = <500>;
+                waveshare,r-in-init-mohm = <250>;
 
                 /* Number of charge/discharge transitions averaged into
                  * the running R_in estimate before older samples start
@@ -275,11 +275,11 @@ Add a device tree overlay to arch/arm/boot/dts/overlays/ups-hat-overlay.dts. The
     };
 };
 ```
-Modify arch/arm/boot/dts/overlays/Makefile to include this device tree overlay.
+Add the following line to the end of arch/arm/boot/dts/overlays/Makefile to include this device tree overlay.
 ```mk
 ups-hat-overlay.dtbo \
 ```
-Add this overlay to config.txt
+Declare this overlay in config.txt to load this driver.
 ```txt
 dtoverlay=ups-hat
 ```
