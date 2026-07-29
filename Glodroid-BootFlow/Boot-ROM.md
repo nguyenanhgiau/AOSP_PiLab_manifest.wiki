@@ -1,7 +1,7 @@
 ---
 title: Boot ROM
 ---
-# BOOT ROM flow:
+# BOOT ROM flow on Rpi4:
 1. BootROM Execution: When power is applied, the on-chip BootROM executes. It scans the SPI EEPROM (or falls back to SD/USB if EEPROM isn't programmed for network/USB booting) to find the primary bootloader image.
 2. VideoCore (VPU) Initialization: 
 - [ ] The VideoCore GPU reads the first FAT32 partition of the storage media.
