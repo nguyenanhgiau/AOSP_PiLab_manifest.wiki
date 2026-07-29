@@ -21,9 +21,20 @@ adb root
 adb shell
 cat /sys/class/input/input*/name
 ```
-3. Press the push button
+Expect to see the name of our buttons.
 
+Beside to execute the normal function, these buttons also allow us to enter fastboot or recovery mode during boot.
+- To enter fastboot mode: Reboot your device (or power it on), then press and hold the volume down button until the fastboot menu is displayed.
+- Do the same to enter recovery mode, but with the volume up button.
+
+Note: Since you have declared these physical buttons, you can move around in the fastboot/recovery menu with these buttons.
 
 # LEDs:
+## Hardware
 - Notification: gpio_12
 - Battery: gpio_13
+- Backlight: It was controlled by the panel via sysfs: /sys/class/backlight/*/brightness
+
+## Software:
+Light HAL: android.hardware.light-service.rpi
+
