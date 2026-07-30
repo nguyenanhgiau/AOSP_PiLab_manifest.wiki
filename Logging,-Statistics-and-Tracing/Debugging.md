@@ -12,7 +12,7 @@ Workstation <-SSH-> Local <-USB cable-> Rpi4
 1. Establish the SSH connection from Local to Workstation without requiring entering a password
 2. On the workstation: adb kill-server
 3. On the local: 
-- [ ] ssh -R 5037:localhost:5037 user@ipaddress
+- [ ] ssh -R 5037:localhost:5037 user@workstation_ipaddress # ssh and reverse-forward port 5037
 - [ ] adb devices # expect your device to be enumerated
 - [ ] cd /aosp/path
 - [ ] source build/envsetup.sh
