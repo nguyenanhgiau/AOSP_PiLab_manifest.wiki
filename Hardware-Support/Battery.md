@@ -2,7 +2,7 @@
 title: Battery
 ---
 # Hardware
-In this section, we will use the [UPS HAT from Waveshare](https://www.waveshare.com/wiki/UPS_HAT).
+In this section, we will use the [UPS HAT (B) for Raspberry Pi from Waveshare](https://www.waveshare.com/wiki/UPS_HAT).
 ![image](uploads/18983261478cc9d877bafaedd901e0fc/image.png){width=800 height=600}
 
 This module has some limitations:
@@ -75,6 +75,79 @@ Because our driver only depends on the generic IIO consumer API, it isn't tied t
 
 ### Kernel source code
 Driver location: drivers/power/supply/ups_hat.c
+
+#### The Flow
+```mermaid
+flowchart TD
+    Start(["Timer fires<br/>ups_hat_poll_work()"]) --> Sample["ups_hat_get_avg()<br/>read N IIO samples, average vbus/curr"]
+    Sample --> Lock["mutex_lock"]
+
+    Lock --> DetStatus{"Classify curr vs thresholds"}
+    DetStatus -->|"curr < discharge_thresh"| RawDischarging["raw_status = DISCHARGING"]
+    DetStatus -->|"curr > charge_thresh"| FullCheck{"capacity >= full_level_percent?"}
+    FullCheck -->|yes| RawFull["raw_status = FULL"]
+    FullCheck -->|no| RawCharging["raw_status = CHARGING"]
+    DetStatus -->|"in between"| Intermediate["intermediate current<br/>(only resolved specially<br/>on the very first boot read)"]
+
+    RawDischarging --> CheckChange
+    RawFull --> CheckChange
+    RawCharging --> CheckChange
+    Intermediate --> CheckChange
+
+    CheckChange{"raw_status != status<br/>AND already initialized?"}
+
+    CheckChange -->|"no: steady state<br/>or first-ever call"| NoChange["debounce_count = 0<br/>next_timeout = poll_normal_ms<br/><br/>refresh last_stable_v/i baseline<br/>(bounds R_in calibration's<br/>SOC-drift exposure to ~1 tick)"]
+
+    CheckChange -->|"yes: a transition<br/>is happening"| MatchTarget{"raw_status ==<br/>target_status?"}
+
+    MatchTarget -->|"no: brand new<br/>direction of change"| FirstChange["target_status = raw_status<br/>debounce_count = 1<br/>next_timeout = poll_fast_ms"]
+
+    MatchTarget -->|"yes: same direction<br/>as last tick"| IncCount["debounce_count++"]
+    IncCount --> ReachedMax{"debounce_count >=<br/>debounce_max?"}
+    ReachedMax -->|"not yet"| StillConfirm["still confirming<br/>next_timeout = poll_fast_ms"]
+
+    ReachedMax -->|"yes: CONFIRMED"| Confirm["status = raw_status<br/>(transition accepted)"]
+
+    Confirm --> CalibGate{"status != FULL?"}
+    CalibGate -->|yes| CalibDelta["delta_v = vbus - last_stable_v<br/>delta_i = curr - last_stable_i"]
+    CalibGate -->|no, skip| UpdateAC
+
+    CalibDelta --> SameSign{"delta_i != 0 AND<br/>delta_v, delta_i same sign?"}
+    SameSign -->|"no: noise"| LogNoise["log 'cannot calibrate, noise'"]
+    SameSign -->|yes| CalcRin["raw_r_in = |delta_v| * 1000 / |delta_i|<br/>clamp to [r_in_min, r_in_max]<br/><br/>fold into single running average:<br/>r_in += (raw_r_in - r_in) / (samples+1)"]
+
+    CalcRin --> UpdateAC
+    LogNoise --> UpdateAC
+
+    UpdateAC["is_ac_online = 1 if CHARGING/FULL else 0"] --> ResetDebounce["debounce_count = 0<br/>next_timeout = poll_normal_ms"]
+
+    NoChange --> UpdateCapacity
+    StillConfirm --> UpdateCapacity
+    FirstChange --> UpdateCapacity
+    ResetDebounce --> UpdateCapacity
+
+    UpdateCapacity["ups_hat_battery_update_data()"]
+    UpdateCapacity --> IsDebouncing{"is_debouncing?"}
+    IsDebouncing -->|"yes"| FreezeCap["freeze capacity as-is<br/>(mid-transition, not settled yet)"]
+    IsDebouncing -->|"no"| ComputeVreal["v_real = vbus - curr * r_in / 1000"]
+
+    ComputeVreal --> RawCap["raw_capacity =<br/>linear map of v_real onto<br/>[voltage_min_mv, voltage_max_mv] -> 0-100%"]
+    RawCap --> Clamp0100["clamp raw_capacity to [0, 100]"]
+    Clamp0100 --> Hysteresis{"AC online & raw < capacity?<br/>OR AC offline & raw > capacity?"}
+    Hysteresis -->|"yes: wrong direction,<br/>likely noise"| FreezeToOld["raw_capacity = current capacity<br/>(reject the move)"]
+    Hysteresis -->|"no: legitimate move"| StepSmooth["step capacity toward raw_capacity<br/>by at most capacity_step<br/>(no overshoot)"]
+    FreezeToOld --> StepSmooth
+
+    StepSmooth --> Unlock["mutex_unlock"]
+    FreezeCap --> Unlock
+
+    Unlock --> NotifyCheck{"status, capacity, or<br/>is_ac_online changed?"}
+    NotifyCheck -->|yes| PowerChanged["power_supply_changed(BAT0)<br/>power_supply_changed(AC)<br/>pm_wakeup_event() if status changed"]
+    NotifyCheck -->|no| Reschedule
+    PowerChanged --> Reschedule
+
+    Reschedule["schedule_delayed_work(next_timeout)"] --> End(["wait for next tick"])
+```
 
 Add to drivers/power/supply/Kconfig
 ```kconfig
