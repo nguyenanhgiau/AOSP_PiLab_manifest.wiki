@@ -74,7 +74,7 @@ Our driver (ups_hat) is a consumer, not a register-level driver: it does not tal
 Because our driver only depends on the generic IIO consumer API, it isn't tied to the INA219 specifically — any IIO provider exposing a compatible voltage/current channel pair would work without changing the driver, only the device tree wiring. In other words, it can be extended to other ICs and maintained easily.
 
 ### Kernel source code
-Driver location: drivers/power/supply/ups_hat.c
+Driver location: [drivers/power/supply/ups_hat.c](https://gitlab.com/glodroid_platform/kernel/glodroid-broadcom/-/blob/glodroid-a17/drivers/power/supply/ups_hat.c?ref_type=heads)
 
 #### The Flow
 ```mermaid
@@ -149,7 +149,7 @@ flowchart TD
     Reschedule["schedule_delayed_work(next_timeout)"] --> End(["wait for next tick"])
 ```
 
-Add to drivers/power/supply/Kconfig
+Add to [drivers/power/supply/Kconfig](https://gitlab.com/glodroid_platform/kernel/glodroid-broadcom/-/blob/glodroid-a17/drivers/power/supply/Kconfig?ref_type=heads#L93)
 ```kconfig
 config UPS_HAT_INA219
     tristate "Raspberry Pi 4 UPS HAT (INA219) Battery Driver"
@@ -177,7 +177,7 @@ config UPS_HAT_INA219
       To compile this driver as a module, choose M here: the module
       will be called ups_hat.
 ```
-Add to drivers/power/supply/Makefile
+Add to [drivers/power/supply/Makefile](https://gitlab.com/glodroid_platform/kernel/glodroid-broadcom/-/blob/glodroid-a17/drivers/power/supply/Makefile?ref_type=heads#L21)
 ```mk
 obj-$(CONFIG_UPS_HAT_INA219) += ups_hat.o
 ```
@@ -199,7 +199,7 @@ CONFIG_SENSORS_INA2XX=n
 ### Device tree overlay
 We also add a device tree overlay that lets most of the driver's timing, calibration, and threshold parameters be tuned per-board instead of being hardcoded, with sane defaults if the properties are omitted.
 
-Location: arch/arm/boot/dts/overlays/ups-hat-overlay.dts. The filename must be consistent across the source file, the overlays Makefile, and config.txt below — a mismatch here is a common source of "overlay not found" failures.
+Location: [arch/arm/boot/dts/overlays/ups-hat-overlay.dts](https://gitlab.com/glodroid_platform/kernel/glodroid-broadcom/-/blob/glodroid-a17/arch/arm/boot/dts/overlays/ups-hat-overlay.dts?ref_type=heads#L1). The filename must be consistent across the source file, the overlays Makefile, and config.txt below — a mismatch here is a common source of "overlay not found" failures.
 ```dts
 /dts-v1/;
 /plugin/;
@@ -348,7 +348,7 @@ Location: arch/arm/boot/dts/overlays/ups-hat-overlay.dts. The filename must be c
     };
 };
 ```
-Add the following line to the end of arch/arm/boot/dts/overlays/Makefile to include this device tree overlay.
+Add the following line to the end of [arch/arm/boot/dts/overlays/Makefile](https://gitlab.com/glodroid_platform/kernel/glodroid-broadcom/-/blob/glodroid-a17/arch/arm/boot/dts/overlays/Makefile?ref_type=heads#L264) to include this device tree overlay.
 ```mk
 ups-hat-overlay.dtbo \
 ```
