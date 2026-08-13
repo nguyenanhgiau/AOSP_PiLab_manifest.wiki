@@ -52,11 +52,12 @@ MESS:00:00:08.568733:0: brfs: File read: /mfs/sd/overlays/cma.dtbo
 MESS:00:00:08.582510:0: Loaded overlay 'cma'
 ...
 ```
-- Establishing the Secure World (EL3): bl31.bin quickly initializes the secure environment, 
+- Establishing the Secure World (EL3): bl31.bin quickly initializes the secure environment as configured in config.txt, 
 ```txt
 armstub=bl31.bin
 ```
-sets up the PSCI power handlers, and then purposely drops its own privilege level down to EL2. Without bl31.bin providing the PSCI services, the Android Linux kernel would only boot on CPU0 and would have no standardized way to wake up CPU1, CPU2, and CPU3.
+You can find the source code of bl31.bin at: glodroid/bootloader/atf
+It sets up the PSCI power handlers, and then purposely drops its own privilege level down to EL2. Without bl31.bin providing the PSCI services, the Android Linux kernel would only boot on CPU0 and would have no standardized way to wake up CPU1, CPU2, and CPU3.
 ```log
 MESS:00:00:09.496826:0: brfs: File read: /mfs/sd/bl31.bin
 MESS:00:00:09.499112:0: Loaded 'bl31.bin' to 0x0 size 0xd073
