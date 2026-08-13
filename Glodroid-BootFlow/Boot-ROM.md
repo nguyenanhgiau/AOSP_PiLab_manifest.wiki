@@ -53,9 +53,7 @@ MESS:00:00:08.568733:0: brfs: File read: /mfs/sd/overlays/cma.dtbo
 MESS:00:00:08.582510:0: Loaded overlay 'cma'
 ...
 ```
-- Establishing the Secure World (EL3): bl31.bin is loaded into memory address 0x0 and executes at EL3, the absolute highest hardware privilege level. Its primary job is to manage the "Secure World" and handle secure hardware transitions before handing control to a lower, non-secure privilege level (like U-Boot at EL2).
-- Enabling PSCI (Power State Coordination Interface): This is its most critical job for Android and Linux. bl31.bin sets up the PSCI framework. PSCI is the standardized interface that allows the Linux Kernel to safely communicate with the hardware to turn secondary CPU cores on or off.
-- Waking up the other CPU Cores: Without bl31.bin providing the PSCI services, the Android Linux kernel would only boot on CPU0 and would have no standardized way to wake up CPU1, CPU2, and CPU3.
+- Establishing the Secure World (EL3): bl31.bin quickly initializes the secure environment, sets up the PSCI power handlers, and then purposely drops its own privilege level down to EL2. Without bl31.bin providing the PSCI services, the Android Linux kernel would only boot on CPU0 and would have no standardized way to wake up CPU1, CPU2, and CPU3.
 ```log
 MESS:00:00:09.496826:0: brfs: File read: /mfs/sd/bl31.bin
 MESS:00:00:09.499112:0: Loaded 'bl31.bin' to 0x0 size 0xd073
