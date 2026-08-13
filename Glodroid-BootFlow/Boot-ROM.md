@@ -2,11 +2,11 @@
 title: Boot ROM
 ---
 # BOOT ROM stage on Rpi4:
-1. Power-On Reset (POR) & VideoCore Activation:
+## 1. Power-On Reset (POR) & VideoCore Activation:
 - When power is initially applied to the board, the main ARM Cortex-A72 CPU cores are completely locked down in a physical reset state.
 - Instead of the CPU, the power management routing wakes up the VideoCore VI GPU.
 - A low-power management processor inside the GPU architecture handles the absolute initial execution thread.
-2. On-Chip Boot ROM & SPI EEPROM Execution:
+## 2. On-Chip Boot ROM & SPI EEPROM Execution:
 
 Unlike older Raspberry Pi models (like the RPi 3) that relied on a bootcode.bin file, the RPi4 handles early booting differently due to its complex silicon design.
 
@@ -14,7 +14,7 @@ Unlike older Raspberry Pi models (like the RPi 3) that relied on a bootcode.bin 
 - Because this raw Boot ROM does not contain a FAT32 file system driver, it cannot read files directly from an SD card or USB.
 - Instead, the Boot ROM initializes the onboard master SPI bus and reads from a dedicated non-volatile hardware chip: the SPI EEPROM (SPI Flash).
 - The Boot ROM copies the boot code from this EEPROM chip into the SoC's Internal L2 Cache/SRAM (used as temporary working memory) and jumps execution over to it.
-3. Locating the Boot Medium & Loading start4.elf:
+## 3. Locating the Boot Medium & Loading start4.elf:
 
 Once the EEPROM application is running inside the internal SRAM, it takes over the media parsing logic.
 - It initializes memory protocols and scans for your primary boot medium, reading the FAT32 partition of your microSD card or USB drive.
@@ -24,7 +24,7 @@ Once the EEPROM application is running inside the internal SRAM, it takes over t
 ```
 - At this point, the GPU fully wakes up, configures hardware clocks, and takes complete control of the boot sequence.
 
-4. Hardware Configuration & U-Boot Handoff
+## 4. Hardware Configuration & U-Boot Handoff
 
 With start4.elf running on the GPU, the system prepares the environment for the next stage.
 - Parsing Configurations: The GPU firmware reads the [config.txt](https://www.raspberrypi.com/documentation/computers/config_txt.html).
@@ -52,7 +52,11 @@ MESS:00:00:08.568733:0: brfs: File read: /mfs/sd/overlays/cma.dtbo
 MESS:00:00:08.582510:0: Loaded overlay 'cma'
 ...
 ```
-- Establishing the Secure World (EL3): bl31.bin quickly initializes the secure environment, sets up the PSCI power handlers, and then purposely drops its own privilege level down to EL2. Without bl31.bin providing the PSCI services, the Android Linux kernel would only boot on CPU0 and would have no standardized way to wake up CPU1, CPU2, and CPU3.
+- Establishing the Secure World (EL3): bl31.bin quickly initializes the secure environment, 
+```txt
+armstub=bl31.bin
+```
+sets up the PSCI power handlers, and then purposely drops its own privilege level down to EL2. Without bl31.bin providing the PSCI services, the Android Linux kernel would only boot on CPU0 and would have no standardized way to wake up CPU1, CPU2, and CPU3.
 ```log
 MESS:00:00:09.496826:0: brfs: File read: /mfs/sd/bl31.bin
 MESS:00:00:09.499112:0: Loaded 'bl31.bin' to 0x0 size 0xd073
@@ -60,8 +64,18 @@ MESS:00:00:09.499112:0: Loaded 'bl31.bin' to 0x0 size 0xd073
 MESS:00:00:09.611180:0:NOTICE:  BL31: v2.5(debug):a127b99d5
 NOTICE:  BL31: Built : 17:41:26, Jun 20 2026
 INFO:    Changed device tree to advertise PSCI.
+INFO:    ARM GICv2 driver initialized
+INFO:    BL31: Initializing runtime services
+INFO:    BL31: cortex_a72: CPU workaround for 859971 was applied
+WARNING: BL31: cortex_a72: CPU workaround for 1319367 was missing!
+INFO:    BL31: cortex_a72: CPU workaround for cve_2017_5715 was applied
+INFO:    BL31: cortex_a72: CPU workaround for cve_2018_3639 was applied
+INFO:    BL31: Preparing for EL3 exit to normal world
 ```
 - Intercepting the Kernel: Because the GloDroid environment specifies kernel=u-boot.bin in the config.txt, the GPU halts the standard Linux kernel loading pipeline.
+```txt
+kernel=u-boot.bin
+```
 - The Handoff: Finally, the GPU copies u-boot.bin to its execution address in RAM (commonly 0x00080000), releases the main ARM Cortex-A72 processor cores from their reset state, and instructs them to begin executing U-Boot.
 ```log
 MESS:00:00:09.580689:0: brfs: File read: /mfs/sd/u-boot.bin
