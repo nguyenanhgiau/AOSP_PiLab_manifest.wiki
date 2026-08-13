@@ -31,7 +31,6 @@ With start4.elf running on the GPU, the system prepares the environment for the 
 ```txt
 MESS:00:00:06.284486:0: brfs: File read: /mfs/sd/config.txt
 ```
-- Intercepting the Kernel: Because the GloDroid environment specifies kernel=u-boot.bin in the config.txt, the GPU halts the standard Linux kernel loading pipeline.
 - Environment Setup: The GPU handles the initialization of the main LPDDR4 System RAM, loads the necessary Device Tree Blobs (.dtb), 
 ```log
 MESS:00:00:07.330631:0: dtb_file 'bcm2711-rpi-4-b.dtb'
@@ -62,6 +61,7 @@ MESS:00:00:09.611180:0:NOTICE:  BL31: v2.5(debug):a127b99d5
 NOTICE:  BL31: Built : 17:41:26, Jun 20 2026
 INFO:    Changed device tree to advertise PSCI.
 ```
+- Intercepting the Kernel: Because the GloDroid environment specifies kernel=u-boot.bin in the config.txt, the GPU halts the standard Linux kernel loading pipeline.
 - The Handoff: Finally, the GPU copies u-boot.bin to its execution address in RAM (commonly 0x00080000), releases the main ARM Cortex-A72 processor cores from their reset state, and instructs them to begin executing U-Boot.
 ```log
 MESS:00:00:09.580689:0: brfs: File read: /mfs/sd/u-boot.bin
