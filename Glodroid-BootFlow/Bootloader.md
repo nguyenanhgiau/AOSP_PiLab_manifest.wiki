@@ -7,7 +7,27 @@ title: Bootloader
 - Relocation: U-Boot executes its standard "relocation" process, where it calculates the upper limits of your available LPDDR4 RAM and copies its own execution code to the top of the memory space, freeing up the lower memory segments for the upcoming Android Kernel.
 ## 2. Executing the GloDroid's bootscript:
 Instead of hardcoding the boot logic directly into U-Boot's core executable, GloDroid utilizes a dedicated script (sourced from [bootscript.cpp](https://gitlab.com/glodroid_platform/device/glodroid/-/blob/glodroid-a17/platform/uboot/bootscript.cpp?ref_type=heads) and compiled into a boot.scr image) to act as the master traffic controller. This script provides a code-level blueprint for how U-Boot constructs environment variables and overrides the device tree on your Raspberry Pi 4.
+- Location: device/brcm/rpi4/platform/uboot/bootscript.cpp
+- Makefile: [device/brcm/rpi4/platform/uboot/uboot.mk](https://gitlab.com/glodroid_platform/device/glodroid/-/blob/glodroid-a17/platform/uboot/uboot.mk?ref_type=heads#L144)
+- Output: out/target/product/rpi4/gen/BOOTSCRIPT/boot.txt
 ### Hardware Button Polling (The First Check)
+```txt
+#define DEVICE_HANDLE_BUTTONS() \
+    gpio input 16; \
+    gpio read volume_down 16; \
+    if test STRESC(${volume_down}) = STRESC(1); \
+    then \
+        echo "volume down pressed"; \
+        run enter_fastboot; \
+    fi; \
+    gpio input 20; \
+    gpio read volume_up 20; \
+    if test STRESC(${volume_up}) = STRESC(1); \
+    then \
+        echo "volume up pressed"; \
+        setenv androidrecovery true; \
+    fi;
+```
 
 ### Reading the Bootloader Control Block (BCB)
 - U-Boot reads the BCB (Bootloader Control Block) metadata, which is typically stored in a dedicated raw block partition (often inside the misc partition).
