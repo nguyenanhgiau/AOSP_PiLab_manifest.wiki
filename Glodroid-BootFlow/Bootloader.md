@@ -27,7 +27,7 @@ setenv bootargs "${bootargs}"" ${debug_bootargs} printk.devkmsg=on androidboot.w
 ### 2.2. Rename and resize the userdata partition
 When creating the image for the SD Card, the flash tool just reserves a small partition named userdata_placehold because it doesn't know the real size of the SD Card. Therefore, at the first boot, this script will rename this partition to userdata, then expand to the full empty size of the memory.
 ```txt
-echo "Renaming userdata_placeholder partition to userdata...";
+    echo "Renaming userdata_placeholder partition to userdata...";
     gpt read mmc ${mmc_bootdev} current_layout
     setexpr new_layout gsub "name=userdata_placeholder" "name=userdata" ${current_layout}
     gpt write mmc ${mmc_bootdev} ${new_layout}
