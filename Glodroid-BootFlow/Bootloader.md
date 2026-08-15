@@ -10,7 +10,40 @@ Instead of hardcoding the boot logic directly into U-Boot's core executable, Glo
 - Location: [device/brcm/rpi4/platform/uboot/bootscript.cpp](https://gitlab.com/glodroid_platform/device/glodroid/-/blob/glodroid-a17/platform/uboot/bootscript.cpp?ref_type=heads)
 - Makefile: [device/brcm/rpi4/platform/uboot/uboot.mk](https://gitlab.com/glodroid_platform/device/glodroid/-/blob/glodroid-a17/platform/uboot/uboot.mk?ref_type=heads#L144)
 - Output: out/target/product/rpi4/gen/BOOTSCRIPT/boot.txt
-### Check The Physical Buttons (The First Check)
+
+### 2.1. Define the partition table (GPT) and initialize the boot arguments
+```txt
+setenv partitions "uuid_disk=\${uuid_gpt_disk}"
+setenv partitions "${partitions}"";name=bootloader,start=128K,size=130944K,uuid=\${uuid_gpt_bootloader}"
+setenv partitions "${partitions}"";name=uboot-env,size=512K,uuid=\${uuid_gpt_reserved}"
+setenv partitions "${partitions}"";name=misc,size=512K,uuid=\${uuid_gpt_misc}"
+...
+setenv bootargs " init=/init rootwait ro androidboot.boottime=223.708 androidboot.selinux=enforce"
+setenv bootargs "${bootargs}"" androidboot.revision=1.0 androidboot.board_id=0x1234567 androidboot.serialno=${serial#}"
+setenv bootargs "${bootargs}"" firmware_class.path=/vendor/etc/firmware"
+setenv bootargs "${bootargs}"" ${debug_bootargs} printk.devkmsg=on androidboot.workaround=is_here"
+```
+
+### 2.2. Rename and resize the userdata partition
+When creating the image for the SD Card, the flash tool just reserves a small partition named userdata_placehold because it doesn't know the real size of the SD Card. Therefore, at the first boot, this script will rename this partition to userdata, then expand to the full empty size of the memory.
+```txt
+echo "Renaming userdata_placeholder partition to userdata...";
+    gpt read mmc ${mmc_bootdev} current_layout
+    setexpr new_layout gsub "name=userdata_placeholder" "name=userdata" ${current_layout}
+    gpt write mmc ${mmc_bootdev} ${new_layout}
+    echo "The userdata_placeholder partition has been renamed to userdata.";
+    echo "Expanding userdata partition to fill the entire drive...";
+    gpt read mmc ${mmc_bootdev} expanded_layout
+    setexpr final_layout gsub "name=userdata,start=[^,]*,size=[^,]*,uuid" "name=userdata,start=[^,]*,size=-,uuid" ${expanded_layout}
+    gpt write mmc ${mmc_bootdev} ${final_layout}
+    echo "The userdata partition has been expanded.";
+```
+
+### 2.3. Check The Physical Buttons
+This script configured gpio_16 as the VOLUME_DOWN button and gpio_20 as the VOLUME_UP button. At boot time, it checks if these buttons were pressed to enter the correct modes:
+- VOLUME_DOWN is pressed -> enter the fastboot mode: It drops into its native Fastboot Protocol Engine loop over the Raspberry Pi 4's USB OTG port. Control remains locked in U-Boot, awaiting partitioning or flashing commands from a host PC; the Linux kernel is never loaded.
+- VOLUME_UP is pressed -> enter the recovery mode
+- Not pressed -> jump to the next stage
 ```txt
 #define DEVICE_HANDLE_BUTTONS() \
     gpio input 16; \
@@ -29,7 +62,7 @@ Instead of hardcoding the boot logic directly into U-Boot's core executable, Glo
     fi;
 ```
 
-### Reading the Bootloader Control Block (BCB)
+### 2.4. Check the Bootloader Control Block (BCB)
 ```txt
  bcb ab_select slot_name mmc \${mmc_bootdev}#misc --no-dec || run enter_fastboot ;
 
@@ -41,28 +74,10 @@ Instead of hardcoding the boot logic directly into U-Boot's core executable, Glo
  /* Handle $ adb reboot recovery (Android 11+) */
  bcb test command = boot-recovery && setenv androidrecovery true ;
 ```
-- U-Boot reads the BCB (Bootloader Control Block) metadata, which is typically stored in a dedicated raw block partition (often inside the misc partition).
+- U-Boot reads the BCB (Bootloader Control Block) metadata, which is typically stored in a dedicated raw block partition (the misc partition).
 - The Check: It parses commands populated into the BCB by the Android framework during a previous run (e.g., if a user selected "Reboot to recovery" or "Factory Reset" inside Android).
-## 3. Conditional Branching Logic in GloDroid
-U-Boot evaluates the state data from the BCB and internal hardware registers to decide how to format the environment variables before hitting the kernel execution target.
 
-### 3.1. Scenario A: Hardware / Fastboot Mode Triggered
-- If a physical target button/shortcut is active or if the BCB contains a direct flash command (e.g., bootonce-fastboot), U-Boot halts the automated boot counter.
-- It drops into its native Fastboot Protocol Engine loop over the Raspberry Pi 4's USB OTG port. Control stays locked inside U-Boot awaiting partitioning or flashing commands from a host PC; the Linux kernel is never loaded.
-
-### 3.2. Scenario B: Normal OS Boot vs. Recovery Routing
-
-If no fastboot loop is requested, U-Boot prepares to load the single, unified Android boot.img containing the kernel and the master ramdisk. It determines the mode of operation solely through properties injected into the Kernel Command Line (bootargs):
-- For Normal Boot: U-Boot appends androidboot.force_normal_boot=1 to the command line parameters. This explicitly tells the incoming First-Stage init process to ignore recovery structures in the ramdisk and jump straight to the standard system container assembly.
-- For Recovery Boot: If the BCB specified a recovery request (like boot-recovery), U-Boot omits the normal boot flag or modifies the line to append recovery parameters.
-
-## 4. Preparing FDT (Flattened Device Tree) & Loading the Unified Boot Image
-- Image Loading: U-Boot reads the standard Android compiled boot image structure (boot.img or vendor_boot.img) from storage into system memory.
-- FDT Injection: It combines the baseline hardware Device Tree Blobs (.dtb) prepared by the VPU with additional system overlays. Crucially, U-Boot modifies the chosen node /chosen/bootargs inside the device tree structure to inject the final compiled string containing the AOSP hardware parameters, partition locations, and your mode selection flags (e.g., console=ttyS0,115200 androidboot.force_normal_boot=1...).
-
-## 5. Hand-off
-- U-Boot executes the [bootcommand](https://gitlab.com/glodroid_platform/glodroid/glodroid-configuration/-/blob/glodroid-a17/platform/common/broadcom/uboot.config?ref_type=heads#L1).
-- It cleans up caches, disables its own interrupts, sets the CPU registers ($X0$ pointing to the memory location of the FDT), and jumps execution straight to the entrance vector of the 64-bit Linux Kernel. U-Boot is purged from RAM, and control is lost.
+### 2.5. Start kernel
 
 # Bootloader code
 Glodroid uses U-boot as its bootloader with some customization.
