@@ -9,7 +9,7 @@ title: Bootloader
 Instead of hardcoding the boot logic directly into U-Boot's core executable, GloDroid utilizes a dedicated script (sourced from [bootscript.cpp](https://gitlab.com/glodroid_platform/device/glodroid/-/blob/glodroid-a17/platform/uboot/bootscript.cpp?ref_type=heads) and compiled into a boot.scr image) to act as the master traffic controller. This script provides a code-level blueprint for how U-Boot constructs environment variables and overrides the device tree on your Raspberry Pi 4.
 - Location: [device/brcm/rpi4/platform/uboot/bootscript.cpp](https://gitlab.com/glodroid_platform/device/glodroid/-/blob/glodroid-a17/platform/uboot/bootscript.cpp?ref_type=heads)
 - Makefile: [device/brcm/rpi4/platform/uboot/uboot.mk](https://gitlab.com/glodroid_platform/device/glodroid/-/blob/glodroid-a17/platform/uboot/uboot.mk?ref_type=heads#L144)
-- Output: out/target/product/rpi4/gen/BOOTSCRIPT/boot.txt
+- Raw Output: out/target/product/rpi4/gen/BOOTSCRIPT/boot.txt
 
 ### 2.1. Define the partition table (GPT) and initialize the boot arguments
 ```txt
@@ -42,7 +42,7 @@ echo "Renaming userdata_placeholder partition to userdata...";
 ### 2.3. Check The Physical Buttons
 This script configured gpio_16 as the VOLUME_DOWN button and gpio_20 as the VOLUME_UP button. At boot time, it checks if these buttons were pressed to enter the correct modes:
 - VOLUME_DOWN is pressed -> enter the fastboot mode: It drops into its native Fastboot Protocol Engine loop over the Raspberry Pi 4's USB OTG port. Control remains locked in U-Boot, awaiting partitioning or flashing commands from a host PC; the Linux kernel is never loaded.
-- VOLUME_UP is pressed -> enter the recovery mode
+- VOLUME_UP is pressed -> set androidrecovery=true
 - Not pressed -> jump to the next stage
 ```txt
 #define DEVICE_HANDLE_BUTTONS() \
@@ -74,18 +74,21 @@ This script configured gpio_16 as the VOLUME_DOWN button and gpio_20 as the VOLU
  /* Handle $ adb reboot recovery (Android 11+) */
  bcb test command = boot-recovery && setenv androidrecovery true ;
 ```
-- U-Boot reads the BCB (Bootloader Control Block) metadata, which is typically stored in a dedicated raw block partition (the misc partition).
-- The Check: It parses commands populated into the BCB by the Android framework during a previous run (e.g., if a user selected "Reboot to recovery" or "Factory Reset" inside Android).
+U-Boot reads the BCB (Bootloader Control Block) metadata, which is typically stored in a dedicated raw block partition (the misc partition). It parses commands populated into the BCB by the Android framework during a previous run (e.g., if a user selected "Reboot to recovery" or "Factory Reset" inside Android). Like the buttons checking:
+- command==bootonce-bootloader: enter fastboot mode
+- command==boot-fastboot: setenv androidrecovery true
+- command==boot-recovery: setenv androidrecovery true
 
-### 2.5. Start kernel
+### 2.5. Bootcmd_start
+- If the bootscript check the environment variable androidrecovery was set, it will add a flag "androidboot.force_normal_boot=1" to the kernel command line. So that the init will start recovery mode instead of booting normally.
+- It specifies the RAM address where the boot image and fdt are located.
+- Start kernel with command "bootm"
 
 # Bootloader code
-Glodroid uses U-boot as its bootloader with some customization.
 
 The entry point of U-boot: glodroid/configuration/platform/uboot/uboot.mk
 
-path: glodroid/bootloader/u-boot
-remote: [gitlab.com/glodroid_platform/glodroid/bootloader/u-boot](https://gitlab.com/glodroid_platform/glodroid/bootloader/u-boot.git)
+Source: [glodroid/bootloader/u-boot](https://gitlab.com/glodroid_platform/glodroid/bootloader/u-boot.git)
 
 RPI also uses [config.txt](https://www.raspberrypi.com/documentation/computers/config_txt.html) for the early bootloader, which was found at:
 device/brcm/rpi4/boot/config.txt
