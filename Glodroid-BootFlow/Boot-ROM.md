@@ -1,5 +1,5 @@
 ---
-title: Boot ROM
+title: 1. Boot ROM
 ---
 # BOOT ROM stage on Rpi4:
 ## 1. Power-On Reset (POR) & VideoCore Activation:
