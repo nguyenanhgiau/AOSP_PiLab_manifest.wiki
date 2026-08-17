@@ -2,6 +2,17 @@
 title: Bootloader
 ---
 # Bootloader Flow
+```mermaid
+flowchart TD
+    Bootloader.0[BL31] --> Bootloader.1[Low-level ARM initialization]
+    Bootloader.1[Low-level ARM initialization] --> Bootloader.2.1(Define GPT and boot arguments)
+    Bootloader.2.1 --> Bootloader.2.2(Rename and expand userdata partition)
+    Bootloader.2.2 --> Bootloader.2.3{Check buttons?}
+    Bootloader.2.3 --> Bootloader.2.4{Read Bootloader Control Block?}
+    Bootloader.2.4 --> Bootloader.2.5[start kernel]
+
+    click Bootloader.1 "https://gitlab.com/glodroid_platform/glodroid_manifest/-/wikis/Glodroid-BootFlow/Bootloader?edit=true#1-low-level-arm-initialization" "Open Low-Level ARM Initialization"
+```
 ## 1. Low-Level ARM Initialization
 - Cache & MMU setup: U-Boot sets up the early memory management unit (MMU) mappings and enables the instruction caches for the Cortex-A72 cores to speed up execution.
 - Relocation: U-Boot executes its standard "relocation" process, where it calculates the upper limits of your available LPDDR4 RAM and copies its own execution code to the top of the memory space, freeing up the lower memory segments for the upcoming Android Kernel.
