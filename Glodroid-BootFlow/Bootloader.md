@@ -1,5 +1,5 @@
 ---
-title: Bootloader
+title: 2. Bootloader
 ---
 # Bootloader Flow
 ```mermaid
