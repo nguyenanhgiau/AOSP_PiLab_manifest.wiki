@@ -4,3 +4,4 @@ home/aosp_fundamentals/Environment-Setup:-Building-the-Foundry: home/AOSP-Fundam
 Glodroid-BootFlow/Boot-ROM: Glodroid-BootFlow/1-Boot-ROM
 Glodroid-BootFlow/Kernel: Glodroid-BootFlow/3.-Kernel
 Glodroid-BootFlow/1.-Boot-ROM: Glodroid-BootFlow/1-Boot-ROM
+Glodroid-BootFlow/Bootloader: Glodroid-BootFlow/2-Bootloader
