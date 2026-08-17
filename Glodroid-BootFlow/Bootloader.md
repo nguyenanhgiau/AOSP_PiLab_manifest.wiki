@@ -10,8 +10,6 @@ flowchart TD
     Bootloader.2.2 --> Bootloader.2.3{Check buttons?}
     Bootloader.2.3 --> Bootloader.2.4{Read Bootloader Control Block?}
     Bootloader.2.4 --> Bootloader.2.5[start kernel]
-
-    click Bootloader.1 "https://gitlab.com/glodroid_platform/glodroid_manifest/-/wikis/Glodroid-BootFlow/Bootloader?edit=true#1-low-level-arm-initialization" "Open Low-Level ARM Initialization"
 ```
 ## 1. Low-Level ARM Initialization
 - Cache & MMU setup: U-Boot sets up the early memory management unit (MMU) mappings and enables the instruction caches for the Cortex-A72 cores to speed up execution.
