@@ -1,5 +1,5 @@
 ---
-title: 3. Kernel
+title: 3 Kernel
 ---
 This page describes the Android kernel of Glodroid.
 
