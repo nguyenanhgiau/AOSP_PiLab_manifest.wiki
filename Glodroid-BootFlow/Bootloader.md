@@ -83,13 +83,13 @@ This script configured gpio_16 as the VOLUME_DOWN button and gpio_20 as the VOLU
  /* Handle $ adb reboot recovery (Android 11+) */
  bcb test command = boot-recovery && setenv androidrecovery true ;
 ```
-U-Boot reads the BCB (Bootloader Control Block) metadata, which is typically stored in a dedicated raw block partition (the misc partition). It parses commands populated into the BCB by the Android framework during a previous run (e.g., if a user selected "Reboot to recovery" or "Factory Reset" inside Android). Like the buttons checking:
+U-Boot reads the BCB (Bootloader Control Block) metadata, which is typically stored in a dedicated raw block partition (the misc partition). It parses commands populated into the BCB by the Android framework during a previous run (e.g., if a user selected "Reboot to recovery" or "Factory Reset" inside Android). The behaviours are like the buttons checking:
 - command==bootonce-bootloader: enter fastboot mode
 - command==boot-fastboot: setenv androidrecovery true
 - command==boot-recovery: setenv androidrecovery true
 
 ### 2.5. Bootcmd_start
-- If the bootscript checks the environment variable androidrecovery was NOT set (the normal boot), it will add a flag "androidboot.force_normal_boot=1" to the kernel command line. So that the init will boot normally. Otherwise, the flag "androidboot.force_normal_boot=1" will be skipped, and the init will start the recovery mode.
+- If the bootscript checks the environment variable androidrecovery was NOT set (the normal boot), it will add a flag "androidboot.force_normal_boot=1" to the kernel command line. So that the init will boot normally; Otherwise, the flag "androidboot.force_normal_boot=1" will be skipped, and the init will start the recovery mode.
 - It specifies the RAM address where the boot image and fdt are located.
 - Start kernel
 
