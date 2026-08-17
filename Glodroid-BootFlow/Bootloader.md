@@ -80,9 +80,9 @@ U-Boot reads the BCB (Bootloader Control Block) metadata, which is typically sto
 - command==boot-recovery: setenv androidrecovery true
 
 ### 2.5. Bootcmd_start
-- If the bootscript check the environment variable androidrecovery was set, it will add a flag "androidboot.force_normal_boot=1" to the kernel command line. So that the init will start recovery mode instead of booting normally.
+- If the bootscript checks the environment variable androidrecovery was NOT set (the normal boot), it will add a flag "androidboot.force_normal_boot=1" to the kernel command line. So that the init will boot normally. Otherwise, the flag "androidboot.force_normal_boot=1" will be skipped, and the init will start the recovery mode.
 - It specifies the RAM address where the boot image and fdt are located.
-- Start kernel with command "bootm"
+- Start kernel
 
 # Bootloader code
 
