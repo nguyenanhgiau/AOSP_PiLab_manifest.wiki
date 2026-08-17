@@ -1,5 +1,5 @@
 ---
-title: Buttons & LEDs
+title: 1 Buttons & LEDs
 ---
 # Buttons:
 - Power button: gpio_21
