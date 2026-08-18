@@ -33,7 +33,7 @@ setenv bootargs "${bootargs}"" ${debug_bootargs} printk.devkmsg=on androidboot.w
 ```
 
 ### 2.2. Rename and resize the userdata partition
-When creating the image for the SD Card, the flash tool just reserves a small partition named userdata_placehold because it doesn't know the real size of the SD Card. Therefore, at the first boot, this script will rename this partition to userdata, then expand to the full empty size of the memory.
+When creating the image for the SD Card, the flash tool just reserves a small partition named userdata_placeholder because it doesn't know the real size of the SD Card. Therefore, at the first boot, this script will rename this partition to userdata, then expand to the full empty size of the memory.
 ```txt
     echo "Renaming userdata_placeholder partition to userdata...";
     gpt read mmc ${mmc_bootdev} current_layout
@@ -51,7 +51,7 @@ When creating the image for the SD Card, the flash tool just reserves a small pa
 This script configured gpio_16 as the VOLUME_DOWN button and gpio_20 as the VOLUME_UP button. At boot time, it checks if these buttons were pressed to enter the correct modes:
 - VOLUME_DOWN is pressed -> enter the fastboot mode: It drops into its native Fastboot Protocol Engine loop over the Raspberry Pi 4's USB OTG port. Control remains locked in U-Boot, awaiting partitioning or flashing commands from a host PC; the Linux kernel is never loaded.
 - VOLUME_UP is pressed -> set androidrecovery=true
-- Not pressed -> jump to the next stage
+- Not pressed -> Normal boot - jump to the next stage
 ```txt
 #define DEVICE_HANDLE_BUTTONS() \
     gpio input 16; \
@@ -86,6 +86,7 @@ U-Boot reads the BCB (Bootloader Control Block) metadata, which is typically sto
 - command==bootonce-bootloader: enter fastboot mode
 - command==boot-fastboot: setenv androidrecovery true
 - command==boot-recovery: setenv androidrecovery true
+- command is empty: normal boot - go to the next stage
 
 ### 2.5. Bootcmd_start
 - If the bootscript checks the environment variable androidrecovery was NOT set (the normal boot), it will add a flag "androidboot.force_normal_boot=1" to the kernel command line. So that the init will boot normally; Otherwise, the flag "androidboot.force_normal_boot=1" will be skipped, and the init will start the recovery mode.
