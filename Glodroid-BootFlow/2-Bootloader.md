@@ -4,7 +4,6 @@ title: 2 Bootloader
 # Bootloader Flow
 ```mermaid
 flowchart TD
-    Bootloader.0[BL31] --> Bootloader.1[Low-level ARM initialization]
     Bootloader.1[Low-level ARM initialization] --> Bootloader.2.1(Define GPT and boot arguments)
     Bootloader.2.1 --> Bootloader.2.2(Rename and expand userdata partition)
     Bootloader.2.2 --> Bootloader.2.3{Check buttons?}
